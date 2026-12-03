@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Navigate, Link, useNavigate } from "react-router-dom";
 import ThemeToggle from "../components/ThemeToggle";
 import { useAuth } from "../hooks/authContext";
+import { apiUrl } from "../api";
+import { authService } from "../services/authService";
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -9,9 +11,35 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSso, setIsSso] = useState(false);
+
+  // SSO mode: no password form, go through Authelia (GET /api/auth/sso opens the session, then back to /).
+  useEffect(() => {
+    if (isLoading || isAuthenticated) {
+      return;
+    }
+    let cancelled = false;
+    void authService.mode().then((mode) => {
+      if (!cancelled && mode === "sso") {
+        setIsSso(true);
+        window.location.assign(apiUrl("/api/auth/sso"));
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isLoading, isAuthenticated]);
 
   if (!isLoading && isAuthenticated) {
     return <Navigate to="/" replace />;
+  }
+
+  if (isSso) {
+    return (
+      <main className="page">
+        <p className="state">Redirection vers la connexion SSO...</p>
+      </main>
+    );
   }
 
   const handleSubmit = async (event: React.FormEvent) => {

@@ -28,6 +28,9 @@ services:
       TMDB_API_KEY: ${TMDB_API_KEY}
       ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH}
       FORCE_ADMIN_PASSWORD_RESET: ${FORCE_ADMIN_PASSWORD_RESET:-false}
+      # "sso": admin login through Authelia (GET /api/auth/sso), default: local password.
+      AUTH_MODE: ${AUTH_MODE:-password}
+      SSO_ALLOWED_USERS: ${SSO_ALLOWED_USERS:-}
     depends_on:
       db:
         condition: service_healthy

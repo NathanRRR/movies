@@ -26,7 +26,17 @@ export const authService = {
     return (await response.json()) as AuthLoginResponse;
   },
 
-  async logout(): Promise<void> {
+  async mode(): Promise<"password" | "sso"> {
+    const response = await fetch(apiUrl("/api/auth/mode"), { credentials: "include" });
+    if (!response.ok) {
+      return "password";
+    }
+    const body = (await response.json()) as { mode?: string };
+    return body.mode === "sso" ? "sso" : "password";
+  },
+
+  // Returns the SSO logout URL to follow, if any.
+  async logout(): Promise<string | null> {
     const response = await fetch(apiUrl("/api/auth/logout"), {
       method: "POST",
       credentials: "include",
@@ -35,6 +45,9 @@ export const authService = {
     if (!response.ok) {
       throw new Error(await parseError(response, "Logout failed"));
     }
+
+    const body = (await response.json().catch(() => ({}))) as { redirectUrl?: string };
+    return typeof body.redirectUrl === "string" ? body.redirectUrl : null;
   },
 
   async me(): Promise<AuthMeResponse> {

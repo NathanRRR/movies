@@ -31,9 +31,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
-    await authService.logout();
+    const redirectUrl = await authService.logout();
     setIsAuthenticated(false);
     setUserId(null);
+    if (redirectUrl) {
+      // SSO: log out of Authelia too. Never resolve, so the caller does not navigate to /login first
+      // (which would log straight back in through the still-open SSO session).
+      window.location.assign(redirectUrl);
+      await new Promise<never>(() => {});
+    }
   }, []);
 
   const value = useMemo<AuthContextValue>(

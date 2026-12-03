@@ -1,6 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import type { Request, Response } from "express";
 import { sendApiError } from "../lib/api-errors.js";
+import { authMode, SSO_HEADER, ssoLogoutUrl, ssoUser } from "../lib/sso.js";
 import { verifyPassword } from "../utils/hash.js";
 import {
   clearFailedLoginAttempts,
@@ -22,7 +23,48 @@ const cookieOptions = {
 };
 
 export const authController = {
+  // Lets the front know whether to show the password form or go through the SSO.
+  mode(_req: Request, res: Response) {
+    res.status(200).json({ ok: true, mode: authMode() });
+  },
+
+  // GET /api/auth/sso — only reachable after Authelia (see lib/sso.ts): opens the usual cookie session.
+  async ssoLogin(req: Request, res: Response) {
+    if (authMode() !== "sso") {
+      sendApiError(res, 404, { code: "SSO_DISABLED", message: "SSO disabled" });
+      return;
+    }
+    if (!ssoUser(req.header(SSO_HEADER))) {
+      sendApiError(res, 401, { code: "SSO_REQUIRED", message: "SSO login required" });
+      return;
+    }
+
+    try {
+      const user = await prisma.user.findFirst({ orderBy: { id: "asc" } });
+      if (!user) {
+        sendApiError(res, 500, { code: "SYSTEM_ERROR", message: "System error" });
+        return;
+      }
+
+      const session = await prisma.session.create({
+        data: { userId: user.id, expiresAt: getSessionExpiry() },
+      });
+
+      res.cookie("sessionId", session.id, cookieOptions);
+      res.redirect(302, "/");
+    } catch (error) {
+      // eslint-disable-next-line no-console
+      console.error("SSO login error:", error);
+      sendApiError(res, 500, { code: "LOGIN_FAILED", message: "Login failed" });
+    }
+  },
+
   async login(req: Request, res: Response) {
+    if (authMode() === "sso") {
+      sendApiError(res, 409, { code: "SSO_ENABLED", message: "Password login disabled: use the SSO" });
+      return;
+    }
+
     try {
       const blockStatus = getLoginBlockStatus(req);
       if (blockStatus.blocked) {
@@ -101,7 +143,8 @@ export const authController = {
       });
 
       res.clearCookie("sessionId", cookieOptions);
-      res.status(200).json({ ok: true });
+      // SSO mode: the front must also log out of Authelia, or /login would log it straight back in.
+      res.status(200).json(authMode() === "sso" ? { ok: true, redirectUrl: ssoLogoutUrl() } : { ok: true });
     } catch (error) {
       // eslint-disable-next-line no-console
       console.error("Logout error:", error);

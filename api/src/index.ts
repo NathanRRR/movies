@@ -57,6 +57,8 @@ app.get("/api/health", (_req, res) => {
 app.post("/api/auth/login", authController.login);
 app.post("/api/auth/logout", authController.logout);
 app.get("/api/auth/me", authController.me);
+app.get("/api/auth/mode", authController.mode);
+app.get("/api/auth/sso", authController.ssoLogin);
 
 app.patch("/api/movies/reorder", requireAuth, async (req, res) => {
   const { movieIds } = req.body as { movieIds?: number[] };
