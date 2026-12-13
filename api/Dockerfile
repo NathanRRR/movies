@@ -5,7 +5,10 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 
+COPY prisma.config.ts ./
 COPY prisma ./prisma
+# Prisma 7: the client is generated as TypeScript into src/generated/prisma
+# and compiled into dist/ by tsc below.
 RUN npx prisma generate
 
 COPY tsconfig.json ./
@@ -17,14 +20,16 @@ FROM node:24-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 
-# Prisma's query engine needs openssl on alpine
+# The Prisma schema engine (prisma migrate deploy) needs openssl on alpine
 RUN apk add --no-cache openssl
 
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 
+# Only for `prisma migrate deploy` at startup (config + schema + migrations);
+# the generated client is already compiled into dist/.
+COPY prisma.config.ts ./
 COPY prisma ./prisma
-RUN npx prisma generate
 
 COPY --from=builder /app/dist ./dist
 

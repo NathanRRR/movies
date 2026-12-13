@@ -1,9 +1,9 @@
-import { PrismaClient } from "@prisma/client";
+import { getPrisma } from "../lib/prisma.js";
 import type { NextFunction, Request, Response } from "express";
 import { sendApiError } from "../lib/api-errors.js";
 import { getSessionExpiry, isSessionExpired, SESSION_DURATION_MS } from "../utils/session.js";
 
-const prisma = new PrismaClient();
+const prisma = getPrisma();
 
 const cookieOptions = {
   httpOnly: true,

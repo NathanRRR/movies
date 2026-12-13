@@ -2,15 +2,15 @@ import "dotenv/config";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import express from "express";
-import { PrismaClient } from "@prisma/client";
-import type { Prisma } from "@prisma/client";
+import { getPrisma } from "./lib/prisma.js";
+import type { Prisma } from "./generated/prisma/client.js";
 import { authController } from "./controllers/authController.js";
 import { sendApiError } from "./lib/api-errors.js";
 import { requireAuth, sessionLoader } from "./middleware/session.js";
 
 const app = express();
 app.set("trust proxy", 1); // exactly one hop (nginx) in front of this process
-const prisma = new PrismaClient();
+const prisma = getPrisma();
 const port = Number(process.env.PORT ?? 4000);
 
 type TmdbSearchMovie = {

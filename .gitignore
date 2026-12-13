@@ -1,6 +1,7 @@
 # API
 api/node_modules/
 api/dist/
+api/src/generated/
 api/.env
 api/prisma/dev.db
 

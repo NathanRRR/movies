@@ -1,4 +1,4 @@
-import { PrismaClient } from "@prisma/client";
+import { getPrisma } from "../lib/prisma.js";
 import type { Request, Response } from "express";
 import { sendApiError } from "../lib/api-errors.js";
 import { authMode, SSO_HEADER, ssoLogoutUrl, ssoUser } from "../lib/sso.js";
@@ -10,7 +10,7 @@ import {
 } from "../utils/loginThrottle.js";
 import { getSessionExpiry, SESSION_DURATION_MS } from "../utils/session.js";
 
-const prisma = new PrismaClient();
+const prisma = getPrisma();
 
 const cookieOptions = {
   httpOnly: true,
