@@ -52,7 +52,10 @@ export const AddMovieFlow: React.FC<AddMovieFlowProps> = ({
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [selectedResult, setSelectedResult] = useState<SearchResult | null>(null)
-  const [selectedRank, setSelectedRank] = useState<number>(getDefaultRank)
+  // Stored as chosen; always read through clampRank so a smaller list (maxRank shrinking)
+  // never leaves an out-of-range rank, without an effect re-clamping it after render.
+  const [rawSelectedRank, setSelectedRank] = useState<number>(getDefaultRank)
+  const selectedRank = clampRank(rawSelectedRank)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const searchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -74,10 +77,6 @@ export const AddMovieFlow: React.FC<AddMovieFlowProps> = ({
   }, [getDefaultRank])
 
   useEffect(() => {
-    setSelectedRank((previous) => clampRank(previous))
-  }, [clampRank])
-
-  useEffect(() => {
     if (!isOpen) {
       return
     }
@@ -90,11 +89,15 @@ export const AddMovieFlow: React.FC<AddMovieFlowProps> = ({
     }, 0)
   }, [isOpen, selectedRank])
 
-  useEffect(() => {
+  // Reset the form when the flow closes, during render rather than in an effect
+  // (https://react.dev/learn/you-might-not-need-an-effect#adjusting-some-state-when-a-prop-changes).
+  const [wasOpen, setWasOpen] = useState(isOpen)
+  if (wasOpen !== isOpen) {
+    setWasOpen(isOpen)
     if (!isOpen) {
       resetFormState()
     }
-  }, [isOpen, resetFormState])
+  }
 
   // Handle Escape key
   useEffect(() => {
@@ -121,15 +124,10 @@ export const AddMovieFlow: React.FC<AddMovieFlowProps> = ({
       clearTimeout(searchTimeoutRef.current)
     }
 
+    // Clearing results/errors happens in handleSearchChange, when the query is typed.
     if (!searchQuery.trim()) {
-      setResults([])
-      setError(null)
-      setIsLoading(false)
-      setSelectedResult(null)
       return
     }
-    setError(null)
-    setSubmitError(null)
 
     searchTimeoutRef.current = setTimeout(async () => {
       setIsLoading(true)
@@ -156,6 +154,17 @@ export const AddMovieFlow: React.FC<AddMovieFlowProps> = ({
       }
     }
   }, [searchQuery])
+
+  const handleSearchChange = (value: string) => {
+    setSearchQuery(value)
+    setError(null)
+    setSubmitError(null)
+    if (!value.trim()) {
+      setResults([])
+      setIsLoading(false)
+      setSelectedResult(null)
+    }
+  }
 
   // Handle backdrop click
   const handleBackdropClick = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -300,7 +309,7 @@ export const AddMovieFlow: React.FC<AddMovieFlowProps> = ({
           {/* Search Input */}
           <SearchInput
             value={searchQuery}
-            onChange={setSearchQuery}
+            onChange={handleSearchChange}
             isLoading={isLoading}
             placeholder="Ex: Inception"
           />
@@ -364,7 +373,7 @@ export const AddMovieFlow: React.FC<AddMovieFlowProps> = ({
                 <button
                   type="button"
                   className="rankStepButton"
-                  onClick={() => setSelectedRank((prev) => clampRank(prev - 1))}
+                  onClick={() => setSelectedRank(clampRank(selectedRank - 1))}
                   aria-label="Diminuer le rang"
                 >
                   -
@@ -373,7 +382,7 @@ export const AddMovieFlow: React.FC<AddMovieFlowProps> = ({
                 <button
                   type="button"
                   className="rankStepButton"
-                  onClick={() => setSelectedRank((prev) => clampRank(prev + 1))}
+                  onClick={() => setSelectedRank(clampRank(selectedRank + 1))}
                   aria-label="Augmenter le rang"
                 >
                   +

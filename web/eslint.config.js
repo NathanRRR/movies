@@ -19,10 +19,5 @@ export default defineConfig([
       ecmaVersion: 2020,
       globals: globals.browser,
     },
-    rules: {
-      // Nouvelle en eslint-plugin-react-hooks 7.1 (requis pour ESLint 10) : 7 effets existants
-      // la déclenchent. Gardée en avertissement le temps de les réécrire.
-      'react-hooks/set-state-in-effect': 'warn',
-    },
   },
 ])

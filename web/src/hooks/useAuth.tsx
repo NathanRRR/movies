@@ -20,9 +20,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  // Initial session check: state is only set once the request settles (no synchronous setState
+  // inside the effect), and ignored if the provider unmounted meanwhile.
   useEffect(() => {
-    void refreshSession();
-  }, [refreshSession]);
+    let active = true;
+    authService.me().then(
+      (me) => {
+        if (!active) return;
+        setIsAuthenticated(true);
+        setUserId(me.userId);
+        setIsLoading(false);
+      },
+      () => {
+        if (!active) return;
+        setIsAuthenticated(false);
+        setUserId(null);
+        setIsLoading(false);
+      }
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const login = useCallback(async (password: string) => {
     const result = await authService.login(password);

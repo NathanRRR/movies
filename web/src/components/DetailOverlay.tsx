@@ -27,6 +27,16 @@ interface DetailOverlayProps {
   onDelete?: (movieId: number) => Promise<void>
 }
 
+// Convert an ISO datetime to YYYY-MM-DD for a date input ('' if absent or invalid).
+function toDateInputValue(value?: string | null): string {
+  if (!value) return ''
+  try {
+    return new Date(value).toISOString().split('T')[0]
+  } catch {
+    return ''
+  }
+}
+
 export const DetailOverlay: React.FC<DetailOverlayProps> = ({
   movie,
   isOpen,
@@ -49,25 +59,22 @@ export const DetailOverlay: React.FC<DetailOverlayProps> = ({
   const [isDeleting, setIsDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
 
-  // Initialize edit fields when movie changes
-  useEffect(() => {
+  // Initialize edit fields when the movie (or the open state) changes. Done during render
+  // rather than in an effect, so the form never shows the previous movie's values for a frame
+  // (https://react.dev/learn/you-might-not-need-an-effect#adjusting-some-state-when-a-prop-changes).
+  const [syncedWith, setSyncedWith] = useState<{ movie: Movie | null; isOpen: boolean }>({
+    movie: null,
+    isOpen: false,
+  })
+  if (syncedWith.movie !== movie || syncedWith.isOpen !== isOpen) {
+    setSyncedWith({ movie, isOpen })
     if (movie && isOpen) {
-      // Convert ISO datetime to YYYY-MM-DD for date input
-      let dateValue = ''
-      if (movie.lastWatchedAt) {
-        try {
-          const date = new Date(movie.lastWatchedAt)
-          dateValue = date.toISOString().split('T')[0] // YYYY-MM-DD
-        } catch {
-          dateValue = ''
-        }
-      }
-      setEditLastWatchedAt(dateValue)
+      setEditLastWatchedAt(toDateInputValue(movie.lastWatchedAt))
       setEditReviewText(movie.reviewText || '')
       setEditRank(movie.rank)
       setSaveError(null)
     }
-  }, [movie, isOpen])
+  }
 
   // Handle Escape key
   useEffect(() => {

@@ -50,22 +50,25 @@ export default function DemoPage() {
   const [dropTargetMovieId, setDropTargetMovieId] = useState<number | null>(null)
   const movieCardRefs = useRef(new Map<number, HTMLElement>())
 
-  const loadMovies = async () => {
-    try {
-      setIsLoading(true)
-      setHasError(false)
-
-      const data = await authService.getPublicRanking()
-      setMovies(sortAndNormalizeRanks(data))
-    } catch {
-      setHasError(true)
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
+  // Initial load: isLoading already starts at true, so state is only set once the request settles
+  // (no synchronous setState inside the effect), and ignored if the page unmounted meanwhile.
   useEffect(() => {
-    void loadMovies()
+    let active = true
+    authService.getPublicRanking().then(
+      (data) => {
+        if (!active) return
+        setMovies(sortAndNormalizeRanks(data))
+        setIsLoading(false)
+      },
+      () => {
+        if (!active) return
+        setHasError(true)
+        setIsLoading(false)
+      }
+    )
+    return () => {
+      active = false
+    }
   }, [])
 
   useEffect(() => {

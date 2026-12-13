@@ -54,6 +54,16 @@ const VIRTUALIZATION_THRESHOLD = Number.parseInt(
   10
 )
 
+async function fetchMovies(): Promise<MovieCard[]> {
+  const response = await fetch(apiUrl('/api/movies'), {
+    credentials: 'include',
+  })
+  if (!response.ok) {
+    throw new Error('Failed to load movies')
+  }
+  return (await response.json()) as MovieCard[]
+}
+
 function EditorPage() {
   const [movies, setMovies] = useState<MovieCard[]>([])
   const [isLoading, setIsLoading] = useState(true)
@@ -74,16 +84,7 @@ function EditorPage() {
     try {
       setIsLoading(true)
       setHasError(false)
-
-      const response = await fetch(apiUrl('/api/movies'), {
-        credentials: 'include',
-      })
-      if (!response.ok) {
-        throw new Error('Failed to load movies')
-      }
-
-      const data = (await response.json()) as MovieCard[]
-      setMovies(data)
+      setMovies(await fetchMovies())
     } catch {
       setHasError(true)
     } finally {
@@ -179,8 +180,25 @@ function EditorPage() {
     setMovies(data.movies)
   }
 
+  // Initial load: isLoading already starts at true, so state is only set once the request settles
+  // (no synchronous setState inside the effect), and ignored if the page unmounted meanwhile.
   useEffect(() => {
-    void loadMovies()
+    let active = true
+    fetchMovies().then(
+      (data) => {
+        if (!active) return
+        setMovies(data)
+        setIsLoading(false)
+      },
+      () => {
+        if (!active) return
+        setHasError(true)
+        setIsLoading(false)
+      }
+    )
+    return () => {
+      active = false
+    }
   }, [])
 
   useEffect(() => {
