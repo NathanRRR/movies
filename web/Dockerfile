@@ -1,6 +1,6 @@
 # Build-only image: produces a static bundle, then copies it to a mounted
 # volume so the host nginx can serve it directly (no permanent web container).
-FROM node:24-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 
 COPY package.json package-lock.json ./

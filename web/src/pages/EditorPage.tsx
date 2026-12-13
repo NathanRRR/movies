@@ -143,7 +143,7 @@ function EditorPage() {
       }
     } catch (error) {
       const errorMsg = error instanceof Error ? error.message : 'Failed to save changes'
-      throw new Error(errorMsg)
+      throw new Error(errorMsg, { cause: error })
     }
   }
 
